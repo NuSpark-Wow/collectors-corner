@@ -1,62 +1,92 @@
 // The Collector's Corner — real photos only, from Wikimedia Commons, freely licensed only
-// No key needed. Only public domain and Creative Commons photos are returned, with credit.
-// If nothing safe is found, the tool shows "Photo not shown here" with See the Real One and Copy to Another AI.
+// Needs: ANTHROPIC_API_KEY (already set) for the photo check. No other key needed.
+// Only public domain and Creative Commons photos are considered, with credit.
+// Every candidate must (1) have the item's main words in its own title and (2) pass an AI check
+// that it really shows the item. When in doubt, no photo: the tool shows "See the Real One" instead.
 
 const { originOk, kvGet, kvSet } = require('./_shared');
 
 const DAYS30 = 60 * 60 * 24 * 30;
+const FAST_MODEL = process.env.CC_FAST_MODEL || 'claude-haiku-5-5';
 const FREE = /(public domain|^pd|cc0|cc[ -]by|cc[ -]by-sa|attribution|no restrictions)/i;
 const NOT_FREE = /(fair use|non-free|all rights reserved|copyrighted|\bnc\b|\bnd\b|-nc|-nd)/i;
-const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'by', 'in', 'on', 'for', 'with', 'stamp', 'coin', 'doll', 'set', 'card', 'toy', 'vintage', 'antique', 'old', 'original']);
-
+const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'by', 'in', 'on', 'for', 'with', 'vintage', 'antique', 'old', 'original', 'set', 'early', 'classic', 'famous', 'rare', 'collection', 'collectible']);
 // Characters and artwork owned by companies are never shown, even if a photo is labeled free
-const BLOCK = /(thomas the tank|thomas & friends|thomas and friends|disney|mickey|minnie|marvel|superman|batman|spider-?man|wonder woman|pokemon|pok\u00e9mon|pikachu|star wars|barbie|hello kitty|snoopy|peanuts|looney|bugs bunny|sesame|muppet|transformers|g\.?i\.? joe|cabbage patch|comic book cover|action comics|amazing fantasy)/i;
+const BLOCK = /(thomas the tank|thomas & friends|thomas and friends|thomas wooden|disney|mickey|minnie|marvel|superman|batman|spider-?man|wonder woman|pokemon|pokémon|pikachu|star wars|barbie|hello kitty|snoopy|peanuts|looney|bugs bunny|sesame|muppet|transformers|g\.?i\.? joe|cabbage patch|comic book cover|action comics|amazing fantasy|chatty cathy)/i;
+const THOMAS = /\bthomas\b/i, TRAINISH = /(train|engine|railway|tank|locomotive)/i;
 
 const strip = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const keyWords = q => String(q).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w));
 
-function keyWords(q) {
-  return String(q).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w));
+// Asks the AI which candidate (if any) truly shows the item. Returns an index or -1.
+async function aiPick(item, shelf, cands) {
+  if (!process.env.ANTHROPIC_API_KEY || !cands.length) return -1;
+  const list = cands.map((c, i) => `${i}. Title: ${c.title}${c.desc ? ' | Description: ' + c.desc.slice(0, 160) : ''}`).join('\n');
+  const prompt = `A collecting website wants a real photo of: "${item}"${shelf ? ' (shelf: ' + shelf + ')' : ''}.
+Here are photo files from Wikimedia Commons:
+${list}
+
+Pick the ONE file that clearly shows this exact item, or the same kind of object from the same maker or model. Reject anything that is a different object (for example an airplane or a cart wheel for a toy train), a different maker, a person or portrait, a building, or only loosely related.
+Reply with only the number of the best file, or -1 if none clearly fits. When in doubt, reply -1.`;
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: FAST_MODEL, max_tokens: 10, messages: [{ role: 'user', content: prompt }] })
+    });
+    if (!r.ok) return -1;
+    const d = await r.json();
+    const t = (d.content || []).map(c => c.text || '').join('').trim();
+    const n = parseInt((t.match(/-?\d+/) || ['-1'])[0], 10);
+    return n >= 0 && n < cands.length ? n : -1;
+  } catch (e) { return -1; }
 }
 
 module.exports = async (req, res) => {
   if (!originOk(req)) return res.status(403).json({ error: 'This tool only works on the Learn...Wow! website.' });
   const q = String((req.query && req.query.q) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const item = String((req.query && req.query.item) || q).replace(/\s+/g, ' ').trim().slice(0, 100);
+  const shelf = String((req.query && req.query.shelf) || '').slice(0, 60);
   if (!q) return res.status(400).json({ error: 'No search' });
-  if (BLOCK.test(q)) return res.status(200).json({ found: false, blocked: true });
+  if (BLOCK.test(q + ' ' + item) || (THOMAS.test(q + ' ' + item) && TRAINISH.test(q + ' ' + item))) return res.status(200).json({ found: false, blocked: true });
 
-  const key = 'cc:photo:v1:' + q.toLowerCase();
+  const key = 'cc:photo:v2:' + (q + '|' + item).toLowerCase();
   const saved = await kvGet(key);
   if (saved) return res.status(200).json(saved);
 
-  const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=10'
+  const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=15'
     + '&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap')
     + '&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=640';
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'LearnWowCollectorsCorner/1.0 (https://nusparklearnwow.com)' } });
+    const r = await fetch(url, { headers: { 'User-Agent': 'LearnWowCollectorsCorner/1.1 (https://nusparklearnwow.com; pmosenson@nusparkmarketing.com)' } });
     if (!r.ok) return res.status(200).json({ found: false });
     const d = await r.json();
     const pages = Object.values((d.query && d.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
     const words = keyWords(q);
+    const need = words.length <= 2 ? words.length : words.length - 1; // all main words, allowing one miss on long names
+    const cands = [];
     for (const p of pages) {
       const info = p.imageinfo && p.imageinfo[0];
       if (!info || !/image\/(jpeg|png|webp)/.test(info.mime || '')) continue;
       const meta = info.extmetadata || {};
       const lic = strip(meta.LicenseShortName && meta.LicenseShortName.value);
       if (!lic || !FREE.test(lic) || NOT_FREE.test(lic)) continue;
-      const title = String(p.title || '').replace(/^File:/, '').replace(/\.[a-z]+$/i, '');
-      const hay = (title + ' ' + strip(meta.ImageDescription && meta.ImageDescription.value)).toLowerCase();
-      // The photo must mention the main words of the item, so we don't show the wrong thing
-      if (BLOCK.test(hay)) continue;
-      const hits = words.filter(w => hay.includes(w)).length;
-      if (words.length && hits < Math.min(2, words.length)) continue;
-      const out = {
-        found: true,
-        src: info.thumburl || info.url,
-        title: title.replace(/_/g, ' ').slice(0, 120),
-        license: lic,
-        artist: strip(meta.Artist && meta.Artist.value).slice(0, 80) || 'Unknown',
-        page: info.descriptionurl
-      };
+      const title = String(p.title || '').replace(/^File:/, '').replace(/\.[a-z]+$/i, '').replace(/_/g, ' ');
+      const desc = strip(meta.ImageDescription && meta.ImageDescription.value);
+      if (BLOCK.test(title + ' ' + desc)) continue;
+      const tl = title.toLowerCase();
+      const hits = words.filter(w => tl.includes(w)).length; // title only, so loose descriptions don't count
+      if (words.length && hits < need) continue;
+      cands.push({
+        src: info.thumburl || info.url, title: title.slice(0, 120), desc,
+        license: lic, artist: strip(meta.Artist && meta.Artist.value).slice(0, 80) || 'Unknown', page: info.descriptionurl
+      });
+      if (cands.length >= 6) break;
+    }
+    const pick = await aiPick(item, shelf, cands);
+    if (pick >= 0) {
+      const c = cands[pick];
+      const out = { found: true, src: c.src, title: c.title, license: c.license, artist: c.artist, page: c.page };
       await kvSet(key, out, DAYS30);
       return res.status(200).json(out);
     }
