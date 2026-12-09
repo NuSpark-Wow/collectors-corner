@@ -342,8 +342,8 @@
 
   // Store catalog: 3 pages of 8 tiles. Each tile opens a shelf (or Surprise Me / Attic Find).
   const CATALOG_PHOTO = {
-    stamps: 'postage stamp album', coins: 'Morgan silver dollar', trains: 'toy train layout', dolls: 'antique bisque doll',
-    toys: 'tin toy robot', cards: 'trading cards collection', holiday: 'glass Christmas ornament', gems: 'cut gemstones',
+    stamps: 'postage stamps collection', coins: 'Morgan dollar coin', trains: 'Lionel train locomotive', dolls: 'antique bisque doll',
+    toys: 'antique tin toy', cards: 'baseball card collection', holiday: 'glass Christmas ornament antique', gems: 'gemstones collection',
     watches: 'antique pocket watch', records: 'phonograph record 78 rpm', comics: '', americana: 'gumball machine',
     kitchen: 'Depression glass green', tech: 'antique typewriter'
   };
@@ -405,6 +405,18 @@
     return Object.assign({ shelf: s.name, hint: s.hint || '', custom: !!s.custom }, extra);
   }
 
+  // ---------- photo queue: 2 lookups at a time, so the photo library isn't flooded ----------
+  const pq = { list: [], busy: 0 };
+  function photoFetch(url) {
+    return new Promise(done => { pq.list.push({ url, done }); pumpPhotos(); });
+  }
+  function pumpPhotos() {
+    while (pq.busy < 2 && pq.list.length) {
+      const job = pq.list.shift(); pq.busy++;
+      fetch(job.url).then(r => r.json()).catch(() => ({ found: false })).then(p => { pq.busy--; job.done(p); pumpPhotos(); });
+    }
+  }
+
   // ---------- store catalog ----------
   const cat = { page: 0, photos: {} };
   function drawCatalog(animate) {
@@ -425,7 +437,7 @@
       if (!t.q) return;
       const show = p => { if (!p || !p.found) return; b.innerHTML = `<img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy"><span class="cap">${esc(t.name)}<small>${esc(t.sub)}</small></span>`; b.title = `${t.name}. Photo: ${p.title} | ${p.artist} | ${p.license}`; };
       if (cat.photos[t.q]) return show(cat.photos[t.q]);
-      fetch('/api/photos?q=' + encodeURIComponent(t.q) + '&item=' + encodeURIComponent(t.name + ' (' + t.q + ')')).then(r => r.json()).then(p => { cat.photos[t.q] = p; show(p); }).catch(() => {});
+      photoFetch('/api/photos?trusted=1&q=' + encodeURIComponent(t.q) + '&item=' + encodeURIComponent(t.q)).then(p => { if (p && p.found) cat.photos[t.q] = p; show(p); });
     });
   }
   function buildBanner() {
@@ -657,7 +669,7 @@
     document.querySelectorAll((scope || '#panel') + ' .photo').forEach(slot => {
       const q = slot.dataset.q, item = slot.dataset.item;
       slot.innerHTML = '<div class="nophoto"><p>Looking for a real photo...</p></div>';
-      fetch('/api/photos?q=' + encodeURIComponent(q) + '&item=' + encodeURIComponent(item) + '&shelf=' + encodeURIComponent(state.shelf ? state.shelf.name : '')).then(r => r.json()).then(p => {
+      photoFetch('/api/photos?q=' + encodeURIComponent(q) + '&item=' + encodeURIComponent(item) + '&shelf=' + encodeURIComponent(state.shelf ? state.shelf.name : '')).then(p => {
         if (!p || !p.found) return noPhoto(slot, item);
         slot.innerHTML = `<img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy"><div class="credit">Real photo: ${esc(p.title)}. ${esc(p.artist)}, <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.license)}</a>, via Wikimedia Commons. It may show a similar example.</div>`;
       }).catch(() => noPhoto(slot, item));
