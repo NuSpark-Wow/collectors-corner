@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Collector's Corner | Learn...Wow!</title>
+<style>
+  :root{
+    --navy:#16233b; --navy2:#22345a; --brass:#c9a24a; --brass2:#e3c77d;
+    --ivory:#f7f2e6; --paper:#fffdf7; --ink:#1d2433; --muted:#5b6475;
+    --wine:#7a2e3a; --line:#e3dcc8; --ok:#2f7a4f; --bad:#a33a3a;
+    --fs:17px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background-color:var(--ivory);background-image:radial-gradient(circle at 25% 25%,rgba(201,162,74,.10) 0 2px,transparent 3px),radial-gradient(circle at 75% 75%,rgba(122,46,58,.08) 0 2px,transparent 3px),repeating-linear-gradient(45deg,rgba(22,35,59,.025) 0 12px,transparent 12px 24px);background-size:36px 36px,36px 36px,auto;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:var(--fs);line-height:1.6}
+  h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif}
+  b{color:var(--navy)}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 14px 40px}
+
+  /* Header + banner */
+  header{background:var(--navy);color:var(--ivory);padding:18px 14px 14px;text-align:center;border-bottom:4px solid var(--brass)}
+  header .pill{display:inline-block;background:var(--brass);color:var(--navy);font-weight:800;font-size:12px;letter-spacing:.12em;padding:4px 12px;border-radius:999px}
+  header h1{margin:8px 0 2px;font-size:clamp(28px,5vw,44px);color:#fff}
+  header p{margin:0;color:var(--brass2);font-size:15px}
+  .banner{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px auto 4px;max-width:1100px;padding:0 14px}
+  .banner .tile{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--navy2);border:2px solid var(--brass);display:flex;align-items:center;justify-content:center;font-size:42px}
+  .banner .tile img{width:100%;height:100%;object-fit:cover;display:block}
+  .banner .tile span.cap{position:absolute;left:0;right:0;bottom:0;background:rgba(22,35,59,.82);color:#fff;font-size:12px;padding:3px 6px;line-height:1.3}
+  .banner-credit{max-width:1100px;margin:0 auto;padding:0 14px;font-size:12px;color:var(--muted);text-align:center}
+  @media (max-width:640px){.banner{grid-template-columns:repeat(8,44%);overflow-x:auto;scroll-snap-type:x mandatory}.banner .tile{scroll-snap-align:start}}
+
+  /* Controls */
+  .controls{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.05)}
+  .controls .inner{max-width:1100px;margin:0 auto;padding:8px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .cbtn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600}
+  .cbtn.alt{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+  .cbtn:disabled{opacity:.4;cursor:default}
+  .controls label{font-size:14px;color:var(--muted);margin-left:auto}
+  @media (max-width:640px){.cbtn{padding:6px 9px;font-size:13px}.controls label{margin-left:0;font-size:13px}}
+  .controls select{font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1.5px solid var(--navy);background:#fff}
+
+  /* Start screen */
+  .intro{text-align:center;margin:22px auto 6px;max-width:760px}
+  .intro h2{margin:0 0 6px;font-size:26px;color:var(--navy)}
+  .group{margin-top:22px}
+  .group h3{margin:0 0 10px;color:var(--wine);font-size:20px;border-bottom:2px solid var(--brass);padding-bottom:4px}
+  .shelves{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:760px){.shelves{grid-template-columns:repeat(2,1fr)}.shelf{flex-direction:column;gap:4px;padding:12px}.shelf .ic{font-size:30px}}
+  .shelf{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:14px;text-align:left;transition:.15s;display:flex;gap:12px;align-items:flex-start;color:var(--ink)}
+  .shelf:hover{border-color:var(--brass);transform:translateY(-2px);box-shadow:0 6px 16px rgba(22,35,59,.12)}
+  .shelf .ic{font-size:34px;line-height:1}
+  .shelf strong{display:block;font-family:Georgia,serif;font-size:18px;color:var(--navy)}
+  .shelf small{color:var(--muted);font-size:13.5px;line-height:1.4;display:block;margin-top:2px}
+  .own{margin-top:16px;background:var(--paper);border:2px dashed var(--brass);border-radius:14px;padding:14px}
+  .own strong{font-family:Georgia,serif;color:var(--navy);font-size:18px}
+  .own .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .own input{flex:1;min-width:200px;font:inherit;padding:10px 12px;border:1.5px solid var(--navy);border-radius:10px}
+  .ex{font-size:13.5px;color:var(--muted);margin:4px 0 0}
+
+  /* Shelf screen */
+  .shelfhead{display:flex;align-items:center;gap:12px;margin:20px 0 10px}
+  .shelfhead .ic{font-size:44px}
+  .shelfhead h2{margin:0;color:var(--navy);font-size:28px}
+  .shelfhead p{margin:0;color:var(--muted);font-size:15px}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  @media (max-width:640px){.tabs{grid-template-columns:repeat(2,1fr)}}
+  .tab{background:#fff;border:1.5px solid var(--navy);color:var(--navy);border-radius:10px;padding:9px 8px;font-weight:700;font-size:14.5px}
+  .tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .tab .n{display:inline-block;background:var(--brass);color:var(--navy);border-radius:50%;width:20px;height:20px;line-height:20px;font-size:12px;margin-right:4px}
+  .panel{background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:18px 20px}
+  .panel h3{font-size:24px;color:var(--navy);margin:0 0 4px}
+  .hook{color:var(--wine);font-style:italic;margin:0 0 12px}
+  .listen{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+  .timeline{border-left:3px solid var(--brass);margin:14px 0 4px 6px;padding-left:14px}
+  .timeline div{margin:0 0 8px}
+  .timeline .y{font-weight:800;color:var(--wine)}
+  .dyk{background:#fbf3dc;border:1.5px solid var(--brass);border-radius:12px;padding:10px 14px;margin-top:14px}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media (max-width:700px){.grid2{grid-template-columns:1fr}}
+  .card{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+  .card h4{margin:0 0 4px;font-family:Georgia,serif;color:var(--navy);font-size:18px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;background:var(--navy);color:#fff;border-radius:6px;padding:1px 8px;margin-right:6px}
+  .tag.b{background:var(--brass);color:var(--navy)}
+  .meta{font-size:13.5px;color:var(--muted)}
+  .term{font-weight:800;color:var(--navy)}
+  .example{font-size:14px;color:var(--muted);font-style:italic}
+
+  /* Photo slot */
+  .photo{margin:10px 0 6px;border-radius:10px;overflow:hidden;background:#f1ece0;border:1px solid var(--line)}
+  .photo img{width:100%;max-height:260px;object-fit:contain;background:#fff;display:block}
+  .photo .credit{font-size:11.5px;color:var(--muted);padding:4px 8px;line-height:1.35}
+  .photo .credit a{color:var(--muted)}
+  .nophoto{padding:12px;text-align:center}
+  .nophoto p{margin:0 0 8px;font-size:14px;color:var(--muted)}
+  .nophoto .btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .sbtn{background:#fff;border:1.5px solid var(--navy);color:var(--navy);border-radius:8px;padding:5px 10px;font-size:13.5px;font-weight:700;text-decoration:none;display:inline-block}
+  .sbtn.fill{background:var(--navy);color:#fff}
+
+  /* Ask */
+  .chat{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+  .msg{padding:10px 14px;border-radius:12px;max-width:92%}
+  .msg.you{align-self:flex-end;background:var(--navy);color:#fff}
+  .msg.you b{color:#fff}
+  .msg.cur{align-self:flex-start;background:#fff;border:1.5px solid var(--line)}
+  .msg.cur p{margin:0 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chip{background:#fbf3dc;border:1.5px solid var(--brass);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--navy)}
+  textarea{width:100%;min-height:90px;font:inherit;padding:10px 12px;border:1.5px solid var(--navy);border-radius:10px;resize:vertical;background:#fff}
+  .tbtns{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+  .mini{background:#fff;border:1px solid var(--muted);color:var(--muted);border-radius:6px;padding:2px 10px;font-size:13px}
+  .mini.on{background:var(--wine);color:#fff;border-color:var(--wine)}
+  .erasebox{display:none;flex-wrap:wrap;gap:4px;padding:8px;border:1px dashed var(--wine);border-radius:8px;margin-bottom:8px;background:#fff}
+  .erasebox span{background:#f6e6e8;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:15px}
+  .erasebox span:hover{background:var(--wine);color:#fff}
+  .mic.on{background:var(--wine);border-color:var(--wine);color:#fff}
+
+  /* Quiz */
+  .q{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+  .q .opts{display:grid;gap:6px;margin-top:8px}
+  .opt{text-align:left;background:var(--ivory);border:1.5px solid var(--line);border-radius:8px;padding:8px 12px}
+  .opt.right{background:#e3f2e8;border-color:var(--ok)}
+  .opt.wrong{background:#f8e3e3;border-color:var(--bad)}
+  .why{margin-top:8px;font-size:15px}
+  .score{font-size:20px;font-weight:800;color:var(--navy);text-align:center;margin:10px 0}
+
+  /* Report */
+  .report h4{font-family:Georgia,serif;color:var(--wine);font-size:20px;margin:18px 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
+  .gloss{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  @media (max-width:640px){.gloss{grid-template-columns:1fr}}
+
+  /* Waiting */
+  .wait{text-align:center;padding:30px 10px}
+  .hourglass{display:inline-block;font-size:48px;animation:flip 2.4s ease-in-out infinite}
+  @keyframes flip{0%,40%{transform:rotate(0)}50%,90%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+  .wait p{color:var(--muted);margin:8px 0 0}
+  .wait .fact{max-width:560px;margin:12px auto 0;background:#fbf3dc;border:1px solid var(--brass);border-radius:10px;padding:8px 12px;font-size:15px}
+  .err{background:#f8e3e3;border:1.5px solid var(--bad);border-radius:10px;padding:10px 14px}
+
+  .note{font-size:13px;color:var(--muted);text-align:center;margin:22px auto 0;max-width:760px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+  /* floating hobby icons (retro wallpaper) */
+  #iconsBg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  #iconsBg span{position:absolute;opacity:.09;filter:saturate(.6)}
+  header{background:linear-gradient(135deg,#16233b 0%,#22345a 60%,#16233b 100%);position:relative;overflow:hidden}
+  header:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 60px,rgba(201,162,74,.08) 60px 64px)}
+  header *{position:relative}
+  .stripe{height:10px;background:repeating-linear-gradient(90deg,#c9a24a 0 40px,#7a2e3a 40px 80px,#2f6f73 80px 120px,#d9822b 120px 160px)}
+  /* start screen extras */
+  .startbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 0}
+  .attic{margin-top:16px;background:linear-gradient(135deg,#fffdf7,#fbf3dc);border:2px solid var(--wine);border-radius:14px;padding:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .attic .ic{font-size:44px}
+  .attic strong{font-family:Georgia,serif;color:var(--wine);font-size:20px;display:block}
+  /* shop */
+  .shop{background:var(--paper);border:2px solid var(--brass);border-radius:18px;overflow:hidden;margin-bottom:16px;box-shadow:0 8px 22px rgba(22,35,59,.10)}
+  .scene{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#22345a,#16233b);display:flex;align-items:center;justify-content:center;color:var(--brass2);text-align:center}
+  .scene img{width:100%;height:100%;object-fit:cover;display:block}
+  .scene .lbl{position:absolute;top:8px;left:8px;background:rgba(22,35,59,.8);color:#fff;font-size:11.5px;border-radius:6px;padding:2px 8px}
+  .scene .newscene{position:absolute;bottom:8px;right:8px}
+  .guide{display:flex;gap:12px;align-items:center;padding:14px 16px 4px}
+  .guide .av{font-size:40px;line-height:1;background:#fbf3dc;border:2px solid var(--brass);border-radius:50%;width:62px;height:62px;display:flex;align-items:center;justify-content:center;flex:0 0 62px}
+  .guide .who{font-size:13px;color:var(--muted)}
+  .guide .who b{color:var(--wine)}
+  .welcome{padding:4px 16px 0}
+  .case{padding:6px 16px 16px}
+  .case h4{font-family:Georgia,serif;color:var(--wine);margin:10px 0 8px;font-size:19px}
+  .casegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:760px){.casegrid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:420px){.casegrid{grid-template-columns:1fr}}
+  .piece{background:#fff;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+  .piece .photo{margin:0;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+  .piece .photo img{height:170px;max-height:none;object-fit:cover}
+  .piece .txt{padding:8px 10px 10px;font-size:15px}
+  .piece .txt strong{font-family:Georgia,serif;color:var(--navy);display:block;font-size:16px;line-height:1.3;margin-bottom:2px}
+  .love{background:#16233b;color:#fff;border-radius:12px;padding:12px 16px;margin:0 0 14px;border-left:6px solid var(--brass)}
+  .love b{color:var(--brass2)}
+  .remember{background:#fff4e8;border:1.5px dashed #d9822b;border-radius:12px;padding:10px 14px;margin-top:14px}
+  .photoprev{max-width:220px;border-radius:10px;border:1px solid var(--line);margin:6px 0;display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="pill">LEARN...WOW!</span>
+  <h1>The Collector's Corner</h1>
+  <p>The history of hobbies, one shelf at a time</p>
+</header>
+
+<div id="iconsBg"></div>
+<div class="stripe"></div>
+<div class="banner" id="banner"></div>
+<div class="banner-credit">Banner photos: Wikimedia Commons, freely licensed. Tap a photo to see its credit.</div>
+
+<div class="controls">
+  <div class="inner">
+    <button class="cbtn" id="bStart">⟲ Back to Start</button>
+    <button class="cbtn alt" id="bClose">✕ Close</button>
+    <button class="cbtn alt" id="bRestart">↺ Restart</button>
+    <button class="cbtn alt" id="bPause">❚❚ Pause</button>
+    <button class="cbtn alt" id="bStop">■ Stop</button>
+    <label for="voice">Your guide
+      <select id="voice">
+        <option value="bill">👨🏿‍🦳 Bill</option>
+        <option value="emily">👩🏻 Emily</option>
+        <option value="brian">👨🏽 Brian</option>
+        <option value="megan">👩🏾 Megan</option>
+      </select>
+    </label>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- START SCREEN -->
+  <section id="start">
+    <div class="intro">
+      <h2>Pick a shelf</h2>
+      <div>Walk into 14 shelves of the world's favorite hobbies. Each one has its own guide, a display case of real treasures, the story of how it began, and how to start your own.</div>
+      <div class="startbar"><button class="cbtn" id="surprise">🎲 Surprise Me</button><button class="cbtn alt" id="atticJump">🔎 Attic Find</button></div>
+    </div>
+    <div class="group">
+      <h3>Classic Collections</h3>
+      <div class="shelves" id="g1"></div>
+    </div>
+    <div class="group">
+      <h3>Treasures &amp; Keepsakes</h3>
+      <div class="shelves" id="g2"></div>
+    </div>
+    <div class="attic" id="atticCard">
+      <span class="ic">🔎</span>
+      <div style="flex:1;min-width:220px"><strong>Attic Find</strong>Found something in Grandma's attic or a box in the basement? Describe it or snap a photo, and the Curator will tell you what it probably is, about when it was made, and which shelf to explore.</div>
+      <button class="cbtn" id="atticGo">Start an Attic Find</button>
+    </div>
+    <div class="own">
+      <strong>✨ Other: add your own shelf</strong>
+      <p class="ex">Examples: postcards, seashells, snow globes, vintage cameras, matchbox cars, rocks and minerals</p>
+      <div class="row">
+        <input id="ownInput" type="text" aria-label="Your own collecting hobby" maxlength="60">
+        <button class="cbtn" id="ownGo">Open My Shelf</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHELF SCREEN -->
+  <section id="shelf" class="hidden">
+    <div class="shelfhead">
+      <div class="ic" id="sIcon"></div>
+      <div>
+        <h2 id="sName"></h2>
+        <p id="sHint"></p>
+      </div>
+    </div>
+    <div class="shop" id="shop"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="panel" id="panel"></div>
+  </section>
+
+  <!-- ATTIC FIND SCREEN -->
+  <section id="atticScreen" class="hidden">
+    <div class="shelfhead"><div class="ic">🔎</div><div><h2>Attic Find</h2><p>Tell the Curator what you found</p></div></div>
+    <div class="panel" id="atticPanel"></div>
+  </section>
+
+  <p class="note">The Collector's Corner teaches the history of hobbies. It is not an appraisal: prices change, and only a certified appraiser or grading service can tell you what your own item is worth. Photos are shown only when a freely licensed real photo is available. AI can make mistakes, so double-check anything important.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const SHELVES = [
+    { g: 1, id: 'stamps', icon: '📮', name: 'Stamps', blurb: 'From the first postage stamp to famous printing errors', hint: 'postage stamp history, philately, famous errors like the Inverted Jenny, first-day covers, perforations, watermarks, stamp albums' },
+    { g: 1, id: 'coins', icon: '🪙', name: 'Coins & Paper Money', blurb: 'Rare dates, mint marks and legendary coins', hint: 'numismatics, mint marks, coin grading, proof coins, paper money, famous rarities like the 1933 Double Eagle, error coins, penny jars and pocket change finds' },
+    { g: 1, id: 'trains', icon: '🚂', name: 'Model Trains', blurb: 'Lionel, gauges and the Christmas-tree train', hint: 'gauge vs. scale, G, Standard, O, S, HO, N and Z sizes, Lionel, American Flyer, Marx, tinplate, postwar trains, layouts and tiny towns, wooden toy train sets like Thomas & Friends as a first step, trains passed down in families' },
+    { g: 1, id: 'dolls', icon: '🎎', name: 'Dolls', blurb: 'Bisque, composition, talking dolls and fashion dolls', hint: 'antique bisque dolls, composition dolls, talking dolls like Chatty Cathy, fashion dolls, doll makers, dollhouses' },
+    { g: 1, id: 'toys', icon: '🧸', name: 'Toys & Games', blurb: 'Tin toys, teddy bears, die-cast cars and board games', hint: 'tin toys, Steiff teddy bears, die-cast cars like Hot Wheels and Matchbox, board games, action figures, plush toys' },
+    { g: 1, id: 'cards', icon: '🃏', name: 'Trading Cards', blurb: 'Tobacco cards, bubble gum packs and grading', hint: 'history of trading cards from tobacco cards to bubble gum packs, memories like the stiff pink gum, flipping cards, clothespinning cards to bike spokes, shoeboxes thrown out by moms, card grading, rookie cards, non-sports cards' },
+    { g: 1, id: 'holiday', icon: '🎄', name: 'Holiday Collectibles', blurb: 'Glass ornaments, Christmas villages and vintage Halloween', hint: 'hand-blown German glass ornaments, Shiny Brite ornaments of the 1940s and 50s, Hallmark Keepsake Ornaments collected yearly since 1973, lighted Christmas villages, bubble lights, vintage Halloween and Easter decorations, holiday stores' },
+    { g: 2, id: 'gems', icon: '💎', name: 'Gems & Jewelry', blurb: 'Famous diamonds, birthstones and vintage pieces', hint: 'gemstones, the four Cs of diamonds, famous gems like the Hope Diamond, birthstones, vintage and costume jewelry, hallmarks' },
+    { g: 2, id: 'watches', icon: '⌚', name: 'Watches & Clocks', blurb: 'Pocket watches, wristwatches and the Moonwatch', hint: 'pocket watches, railroad watches, wristwatches, movements, complications, famous watch brands, antique clocks' },
+    { g: 2, id: 'records', icon: '🎸', name: 'Records & Instruments', blurb: '78s, 45s, vinyl LPs and vintage guitars', hint: '78 rpm records, 45s, LPs, first pressings, record labels, picture discs, plus vintage instruments: guitars by Gibson, Fender and Martin, old violins, banjos and drums (record players and radios are on the Vintage Tech shelf; jukeboxes are on Brand Americana)' },
+    { g: 2, id: 'comics', icon: '📚', name: 'Comic Books', blurb: 'Golden Age, Silver Age and slabbed comics', hint: 'comic book ages (Golden, Silver, Bronze, Modern), first appearances, grading and slabs, newsstand vs. direct editions, spinner racks at the drugstore' },
+    { g: 2, id: 'americana', icon: '🥤', name: 'Brand Americana', blurb: 'Diner jukeboxes, soda coolers and gumball machines', hint: 'advertising collectibles, Coca-Cola memorabilia, soda fountain gear, diner jukeboxes, neon and tin signs, gumball and peanut machines, vintage cigarette machines as history only, Pez dispensers, Zippo lighters, lunchboxes, gas station collectibles' },
+    { g: 2, id: 'kitchen', icon: '🍽️', name: 'Kitchen & Glassware', blurb: 'Depression glass, Jadeite, Pyrex and Fiesta', hint: 'green and pink Depression glass given away at movie theaters and in oat boxes, milky green Jadeite like Fire-King, uranium glass that glows under black light, Pyrex patterns, Fiesta dinnerware, cast iron cookware, vintage kitchen gadgets' },
+    { g: 2, id: 'tech', icon: '📷', name: 'Vintage Tech', blurb: 'Typewriters, instant cameras, radios and record players', hint: 'manual typewriters, instant and film cameras, tube and shortwave radios, record players and phonographs, rotary phones, transistor radios, early video game systems, why antique stores sell them today' }
+  ];
+
+  const GUIDES = [
+    { id: 'bill', name: 'Bill', av: '👨🏿‍🦳', role: 'has been collecting for fifty years' },
+    { id: 'emily', name: 'Emily', av: '👩🏻', role: 'runs the shop counter and loves a good story' },
+    { id: 'brian', name: 'Brian', av: '👨🏽', role: 'knows every maker by heart' },
+    { id: 'megan', name: 'Megan', av: '👩🏾', role: 'can spot a rare piece from across the room' }
+  ];
+
+  const TABS = [
+    { id: 'history', label: 'The History', n: 1 },
+    { id: 'lingo', label: 'The Lingo', n: 2 },
+    { id: 'names', label: 'Famous Names', n: 3 },
+    { id: 'value', label: 'What Makes It Valuable', n: 4 },
+    { id: 'start', label: 'How to Start', n: 5 },
+    { id: 'ask', label: 'Ask the Curator' },
+    { id: 'quiz', label: "Collector's Quiz" },
+    { id: 'report', label: "Collector's Report" }
+  ];
+
+  const BANNER = [
+    { q: 'Inverted Jenny stamp', icon: '📮', cap: 'Stamps' },
+    { q: 'Lionel train locomotive', icon: '🚂', cap: 'Model trains' },
+    { q: 'Double eagle gold coin 1907', icon: '🪙', cap: 'Coins' },
+    { q: 'Depression glass green', icon: '🍽️', cap: 'Depression glass' },
+    { q: 'antique typewriter', icon: '⌨️', cap: 'Vintage tech' },
+    { q: 'antique pocket watch', icon: '⌚', cap: 'Watches' },
+    { q: 'phonograph record 78 rpm', icon: '🎸', cap: 'Records' },
+    { q: 'glass Christmas ornament antique', icon: '🎄', cap: 'Holiday' }
+  ];
+
+  const WAIT_FACTS = [
+    'The word for stamp collecting, philately, was coined in France in the 1860s.',
+    'Collectors call the distance between train rails the gauge, and the size of the model the scale.',
+    'Condition is king: the same item can be worth very different amounts depending on its wear.',
+    'Many collectors keep original boxes, because a box can matter almost as much as what is inside.',
+    'Printing mistakes can turn an ordinary stamp or coin into a famous rarity.',
+    'Most collections start with one piece somebody simply liked.'
+  ];
+
+  const $ = id => document.getElementById(id);
+  const state = { shelf: null, tab: null, cache: {}, chat: [], audio: { queue: [], el: null, paused: false, chunks: [] }, lastText: '' };
+
+  // ---------- helpers ----------
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const rich = s => esc(s).replace(/&lt;b&gt;/g, '<b>').replace(/&lt;\/b&gt;/g, '</b>');
+  const plain = s => String(s || '').replace(/<[^>]+>/g, '');
+  const arr = a => Array.isArray(a) ? a : [];
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 1800); }
+  async function copy(text, msg) {
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    toast(msg || 'Copied');
+  }
+  function waiting(msg) {
+    const fact = WAIT_FACTS[Math.floor(Math.random() * WAIT_FACTS.length)];
+    return `<div class="wait"><div class="hourglass">⏳</div><p>${esc(msg || 'The Curator is pulling this off the shelf...')}</p><div class="fact"><b>Did you know?</b> ${esc(fact)}</div><p style="font-size:13px">The first visit to a shelf can take up to a minute. After that it opens right away.</p></div>`;
+  }
+  async function api(body) {
+    const r = await fetch('/api/corner', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    let d = {};
+    try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
+    return d;
+  }
+  function shelfBody(extra) {
+    const s = state.shelf;
+    return Object.assign({ shelf: s.name, hint: s.hint || '', custom: !!s.custom }, extra);
+  }
+
+  // ---------- banner ----------
+  function buildBanner() {
+    const b = $('banner');
+    b.innerHTML = BANNER.map((t, i) => `<div class="tile" id="bt${i}" title="${esc(t.cap)}">${t.icon}<span class="cap">${esc(t.cap)}</span></div>`).join('');
+    BANNER.forEach((t, i) => {
+      fetch('/api/photos?q=' + encodeURIComponent(t.q)).then(r => r.json()).then(p => {
+        if (!p || !p.found) return;
+        const tile = $('bt' + i);
+        tile.innerHTML = `<img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy"><span class="cap">${esc(t.cap)}</span>`;
+        tile.style.cursor = 'pointer';
+        tile.onclick = () => toast(`${p.title} | ${p.artist} | ${p.license}`);
+      }).catch(() => {});
+    });
+  }
+
+  // ---------- start screen ----------
+  function buildStart() {
+    const card = s => `<button class="shelf" data-id="${s.id}"><span class="ic">${s.icon}</span><span><strong>${esc(s.name)}</strong><small>${esc(s.blurb)}</small></span></button>`;
+    $('g1').innerHTML = SHELVES.filter(s => s.g === 1).map(card).join('');
+    $('g2').innerHTML = SHELVES.filter(s => s.g === 2).map(card).join('');
+    document.querySelectorAll('.shelf').forEach(b => b.onclick = () => openShelf(SHELVES.find(s => s.id === b.dataset.id)));
+    $('ownGo').onclick = () => {
+      const v = $('ownInput').value.trim();
+      if (!v) { toast('Type a hobby first'); return; }
+      openShelf({ id: 'own-' + v.toLowerCase().replace(/[^a-z0-9]+/g, '-'), icon: '✨', name: v.slice(0, 60), blurb: 'Your own shelf', hint: '', custom: true });
+    };
+    $('ownInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('ownGo').click(); });
+    $('surprise').onclick = () => openShelf(SHELVES[Math.floor(Math.random() * SHELVES.length)]);
+    $('atticGo').onclick = $('atticJump').onclick = openAttic;
+  }
+
+  // ---------- retro wallpaper of hobby icons ----------
+  function buildIcons() {
+    const icons = ['📮','🪙','🚂','🎎','🧸','🃏','🎄','💎','⌚','🎸','📚','🥤','🍽️','📷','📻','⌨️','🎞️','🏆'];
+    const box = $('iconsBg'); let html = '';
+    for (let i = 0; i < 46; i++) {
+      const x = (i * 37) % 100, y = (i * 53) % 100, r = (i * 29) % 40 - 20, sz = 26 + (i * 7) % 22;
+      html += `<span style="left:${x}%;top:${y}%;font-size:${sz}px;transform:rotate(${r}deg)">${icons[i % icons.length]}</span>`;
+    }
+    box.innerHTML = html;
+  }
+
+  // ---------- guides ----------
+  function guideFor(s) { const i = Math.max(0, SHELVES.findIndex(x => x.id === s.id)); return GUIDES[(i >= 0 ? i : 0) % GUIDES.length]; }
+  function currentGuide() { return GUIDES.find(g => g.id === $('voice').value) || GUIDES[0]; }
+
+  function goStart() {
+    stopAudio(); stopMic();
+    state.shelf = null; state.tab = null;
+    $('shelf').classList.add('hidden'); $('atticScreen').classList.add('hidden'); $('start').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openShelf(s) {
+    stopAudio();
+    state.shelf = s; state.chat = [];
+    $('sIcon').textContent = s.icon; $('sName').textContent = s.name;
+    $('sHint').textContent = s.custom ? 'Your own shelf' : s.blurb;
+    $('tabs').innerHTML = TABS.map(t => `<button class="tab" data-tab="${t.id}">${t.n ? `<span class="n">${t.n}</span>` : ''}${esc(t.label)}</button>`).join('');
+    document.querySelectorAll('.tab').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+    $('start').classList.add('hidden'); $('atticScreen').classList.add('hidden'); $('shelf').classList.remove('hidden');
+    $('voice').value = guideFor(s).id;
+    loadShop();
+    openTab('history');
+    window.scrollTo({ top: $('shelf').offsetTop - document.querySelector('.controls').offsetHeight - 6, behavior: 'smooth' });
+  }
+
+  function openTab(id) {
+    stopAudio(); stopMic();
+    state.tab = id;
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+    if (['history', 'lingo', 'names', 'value', 'start'].includes(id)) return loadSection(id);
+    if (id === 'ask') return renderAsk();
+    if (id === 'quiz') return renderQuizStart();
+    if (id === 'report') return renderReportStart();
+  }
+
+  // ---------- the shop (image-first welcome) ----------
+  function guideHTML(welcome) {
+    const g = currentGuide();
+    return `<div class="guide"><div class="av">${g.av}</div><div><div class="who">Your guide today: <b>${esc(g.name)}</b>, who ${esc(g.role)}</div><div class="serif" style="font-size:20px;color:var(--navy)">Welcome to ${esc(state.shelf.name)}</div></div></div>${welcome ? `<div class="welcome">${rich(welcome)}<div class="listen" style="margin:8px 0 0"><button class="cbtn" id="hearWelcome">🔊 Hear ${esc(g.name)}'s Welcome</button></div></div>` : ''}`;
+  }
+  async function loadShop() {
+    const box = $('shop'); const s = state.shelf;
+    box.innerHTML = `<div class="scene"><div><div class="hourglass">⏳</div><div>Opening the shop doors...</div></div></div>${guideHTML('')}`;
+    const ck = s.id + ':shop';
+    try {
+      const d = state.cache[ck] || await api(shelfBody({ mode: 'shop' }));
+      if (state.shelf !== s) return;
+      if (d.unknown) { box.innerHTML = guideHTML('') + `<div class="welcome"><div class="err">${esc(d.message)}</div></div><div style="height:12px"></div>`; return; }
+      state.cache[ck] = d;
+      renderShop(d);
+    } catch (e) {
+      box.innerHTML = guideHTML('') + `<div class="welcome"><div class="err">${esc(e.message)}</div></div><div style="height:12px"></div>`;
+    }
+  }
+  function renderShop(d) {
+    const box = $('shop');
+    box.innerHTML = `<div class="scene" id="scene"><div><div class="hourglass">⏳</div><div>Painting the shop scene...</div></div></div>
+      ${guideHTML(d.welcome)}
+      <div class="case"><h4>🔍 In the Display Case</h4>${d.love ? `<div class="love">${rich(d.love)}</div>` : ''}
+      <div class="casegrid">${arr(d.case).slice(0, 6).map(c => `<div class="piece"><div class="photo" data-q="${esc(c.photo || c.item)}" data-item="${esc(c.item)}" data-generic="${c.generic ? 1 : 0}"></div><div class="txt"><strong>${esc(c.item)}</strong>${rich(c.caption)}</div></div>`).join('')}</div></div>`;
+    const g = currentGuide();
+    const hw = $('hearWelcome'); if (hw) hw.onclick = () => speak(`Hi, I'm ${g.name}, your guide on the ${state.shelf.name} shelf. ` + plain(d.welcome) + ' ' + plain(d.love || ''));
+    drawScene(d.scene, false);
+    fillPhotos('#shop');
+  }
+  async function drawScene(prompt, fresh) {
+    const el = $('scene'); if (!el || !prompt) return;
+    const s = state.shelf;
+    state.scenes = state.scenes || {};
+    if (!fresh && state.scenes[s.id]) return showScene(state.scenes[s.id], prompt);
+    try {
+      const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, key: 'shop-' + s.id, fresh }) });
+      const p = await r.json();
+      if (state.shelf !== s || !$('scene')) return;
+      if (!r.ok || !p.src) throw new Error(p.error || 'no picture');
+      state.scenes[s.id] = p.src;
+      showScene(p.src, prompt);
+      if (!p.saved && p.src.startsWith('data:image/png')) shrinkAndSave(p.src, 'shop-' + s.id);
+    } catch (e) {
+      $('scene').innerHTML = `<div style="font-size:80px">${state.shelf.icon}</div>`;
+    }
+  }
+  function showScene(src, prompt) {
+    const s = state.shelf; if (!$('scene')) return;
+    $('scene').innerHTML = `<img src="${src}" alt="Illustration of a ${esc(s.name)} shop"><span class="lbl">Illustration</span><button class="sbtn newscene" id="newScene">🎨 New Scene</button>`;
+    $('newScene').onclick = () => { $('scene').innerHTML = '<div><div class="hourglass">⏳</div><div>Painting a new scene...</div></div>'; drawScene(prompt, true); };
+  }
+  // Shrinks a new scene to a small JPEG and asks the server to keep it, so the next visitor gets it instantly
+  function shrinkAndSave(src, key) {
+    const im = new Image();
+    im.onload = () => {
+      const w = Math.min(1280, im.width), h = Math.round(im.height * w / im.width);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      const jpg = c.toDataURL('image/jpeg', 0.8);
+      fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'save', key, src: jpg }) }).catch(() => {});
+    };
+    im.src = src;
+  }
+
+  // ---------- 5-part tour ----------
+  async function loadSection(id) {
+    const panel = $('panel');
+    const ck = state.shelf.id + ':' + id;
+    if (state.cache[ck]) return renderSection(id, state.cache[ck]);
+    panel.innerHTML = waiting();
+    try {
+      const d = await api(shelfBody({ mode: 'section', section: id }));
+      if (state.tab !== id) return;
+      if (d.unknown) { panel.innerHTML = `<div class="err">${esc(d.message)}</div><div class="listen"><button class="cbtn" onclick="document.getElementById('bStart').click()">Pick Another Shelf</button></div>`; return; }
+      state.cache[ck] = d;
+      renderSection(id, d);
+    } catch (e) {
+      panel.innerHTML = `<div class="err">${esc(e.message)}</div><div class="listen"><button class="cbtn" id="retry">Try Again</button></div>`;
+      $('retry').onclick = () => loadSection(id);
+    }
+  }
+
+  function listenBar() {
+    return `<div class="listen"><button class="cbtn" id="bListen">🔊 Listen</button><button class="sbtn" id="bNext">Next ›</button></div>`;
+  }
+  function wireListen(text) {
+    state.lastText = text;
+    const l = $('bListen'); if (l) l.onclick = () => speak(text);
+    const n = $('bNext'); if (n) n.onclick = () => {
+      const order = TABS.map(t => t.id); const i = order.indexOf(state.tab);
+      openTab(order[(i + 1) % order.length]);
+    };
+  }
+
+  function renderSection(id, d) {
+    const panel = $('panel');
+    let html = `<h3>${esc(d.title || '')}</h3>${d.intro ? `<p class="hook">${rich(d.intro)}</p>` : ''}${listenBar()}`;
+    let speech = plain((d.title || '') + '. ' + (d.intro || ''));
+
+    if (id === 'history') {
+      html += arr(d.paragraphs).map(p => `<p>${rich(p)}</p>`).join('');
+      speech += ' ' + arr(d.paragraphs).map(plain).join(' ');
+      if (arr(d.timeline).length) html += `<h4 class="serif" style="color:var(--wine);margin:16px 0 0">Timeline</h4><div class="timeline">${arr(d.timeline).map(t => `<div><span class="y">${esc(t.year)}</span> ${rich(t.event)}</div>`).join('')}</div>`;
+      if (d.didyouknow) html += `<div class="dyk"><b>Did you know?</b> ${rich(d.didyouknow)}</div>`;
+      if (d.remember) { html += `<div class="remember"><b>🕰️ Remember When...</b> ${rich(d.remember)}</div>`; speech += ' Remember when. ' + plain(d.remember); }
+    }
+    if (id === 'lingo') {
+      html += `<div class="grid2">${arr(d.terms).map(t => `<div class="card"><div class="term">${esc(t.term)}</div><div>${rich(t.meaning)}</div>${t.example ? `<div class="example">${rich(t.example)}</div>` : ''}</div>`).join('')}</div>`;
+      if (d.tip) html += `<div class="dyk"><b>Beginner tip:</b> ${rich(d.tip)}</div>`;
+      speech += ' ' + arr(d.terms).map(t => plain(t.term) + '. ' + plain(t.meaning)).join(' ');
+    }
+    if (id === 'names') {
+      html += `<div class="grid2">${arr(d.names).map((n, i) => `<div class="card"><span class="tag ${n.kind === 'Famous Piece' ? 'b' : ''}">${esc(n.kind || '')}</span><span class="meta">${esc(n.era || '')}</span><h4>${esc(n.name)}</h4><div>${rich(n.why)}</div><div class="photo" data-q="${esc(n.photo || n.name)}" data-item="${esc(n.name)}"></div></div>`).join('')}</div>`;
+      speech += ' ' + arr(d.names).map(n => plain(n.name) + '. ' + plain(n.why)).join(' ');
+    }
+    if (id === 'value') {
+      html += `<h4 class="serif" style="color:var(--wine);margin:6px 0 8px">What collectors look for</h4><div class="grid2">${arr(d.factors).map(f => `<div class="card"><div class="term">${esc(f.factor)}</div><div>${rich(f.explain)}</div></div>`).join('')}</div>`;
+      html += `<h4 class="serif" style="color:var(--wine);margin:18px 0 8px">Famous finds</h4><div class="grid2">${arr(d.finds).map(f => `<div class="card"><span class="meta">${esc(f.year || '')}</span><h4>${esc(f.item)}</h4><div>${rich(f.story)}</div>${f.record ? `<div class="meta" style="margin-top:4px"><b>Record:</b> ${rich(f.record)}</div>` : ''}${f.sure ? `<div class="meta">${rich(f.sure)}</div>` : ''}<div class="photo" data-q="${esc(f.photo || f.item)}" data-item="${esc(f.item)}"></div></div>`).join('')}</div>`;
+      if (d.fakes) html += `<div class="dyk"><b>Spotting fakes:</b> ${rich(d.fakes)}</div>`;
+      html += `<div class="dyk" style="background:#fff"><b>Not an appraisal.</b> Prices change. To learn what your own piece is worth, ask a certified appraiser or grading service.</div>`;
+      speech += ' ' + arr(d.factors).map(f => plain(f.factor) + '. ' + plain(f.explain)).join(' ') + ' Famous finds. ' + arr(d.finds).map(f => plain(f.item) + '. ' + plain(f.story)).join(' ');
+    }
+    if (id === 'start') {
+      if (d.love) { html += `<div class="love"><b>Why People Love It.</b> ${rich(d.love)}</div>`; speech += ' Why people love it. ' + plain(d.love); }
+      if (d.today) html += `<div class="dyk" style="margin:0 0 14px"><b>Then and Now:</b> ${rich(d.today)}</div>`;
+      html += `<div class="grid2">${arr(d.steps).map((s, i) => `<div class="card"><div class="term">${i + 1}. ${esc(s.step)}</div><div>${rich(s.detail)}</div></div>`).join('')}</div>`;
+      html += `<h4 class="serif" style="color:var(--wine);margin:18px 0 8px">On any budget</h4><div class="grid2">${arr(d.budget).map(b => `<div class="card"><span class="tag b">${esc(b.level)}</span><div style="margin-top:4px">${rich(b.idea)}</div></div>`).join('')}</div>`;
+      html += `<div class="grid2" style="margin-top:12px"><div class="card"><div class="term">Caring for your collection</div><ul>${arr(d.care).map(c => `<li>${rich(c)}</li>`).join('')}</ul></div><div class="card"><div class="term">Where to learn more</div><ul>${arr(d.learn).map(c => `<li>${rich(c)}</li>`).join('')}</ul></div></div>`;
+      speech += ' ' + arr(d.steps).map(s => plain(s.step) + '. ' + plain(s.detail)).join(' ');
+    }
+    panel.innerHTML = html;
+    wireListen(speech);
+    fillPhotos();
+  }
+
+  // ---------- photos (real, freely licensed only) ----------
+  function aiPrompt(item) { return `Show me real photos of the original ${item} and tell me how to tell an original from a reproduction.`; }
+  function noPhoto(slot, item) {
+    const q = encodeURIComponent(item + ' ' + (state.shelf ? state.shelf.name : ''));
+    slot.innerHTML = `<div class="nophoto"><p>📷 <b>Photo not shown here.</b> Some famous collectibles are owned by brands or private collectors, so we tell the story instead of showing the picture.</p><div class="btns"><a class="sbtn fill" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${q}">See the Real One</a><button class="sbtn" data-copyai="${esc(item)}">Copy to Another AI</button></div></div>`;
+    slot.querySelector('[data-copyai]').onclick = () => copy(aiPrompt(item), 'Prompt copied. Paste it into ChatGPT, Gemini or another AI.');
+    if (slot.dataset.generic === '1') {
+      const b = document.createElement('button'); b.className = 'sbtn'; b.textContent = '🎨 See an AI Illustration';
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = 'Painting...';
+        try {
+          const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: 'A close-up museum display photo of ' + item + ', on a simple background', key: 'item-' + item }) });
+          const p = await r.json(); if (!r.ok || !p.src) throw new Error();
+          slot.innerHTML = `<img src="${p.src}" alt="Illustration of ${esc(item)}"><div class="credit">Illustration made by AI, not a photo of a real piece.</div>`;
+        } catch (e) { b.disabled = false; b.textContent = '🎨 See an AI Illustration'; toast('The painter is busy. Try again.'); }
+      };
+      slot.querySelector('.btns').appendChild(b);
+    }
+  }
+  function fillPhotos(scope) {
+    document.querySelectorAll((scope || '#panel') + ' .photo').forEach(slot => {
+      const q = slot.dataset.q, item = slot.dataset.item;
+      slot.innerHTML = '<div class="nophoto"><p>Looking for a real photo...</p></div>';
+      fetch('/api/photos?q=' + encodeURIComponent(q)).then(r => r.json()).then(p => {
+        if (!p || !p.found) return noPhoto(slot, item);
+        slot.innerHTML = `<img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy"><div class="credit">Real photo: ${esc(p.title)}. ${esc(p.artist)}, <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.license)}</a>, via Wikimedia Commons. It may show a similar example.</div>`;
+      }).catch(() => noPhoto(slot, item));
+    });
+  }
+
+  // ---------- Ask the Curator ----------
+  function textBox(id, label, example) {
+    return `<label for="${id}" style="font-weight:700;color:var(--navy)">${label}</label><p class="ex" style="margin:0 0 6px">${example}</p>
+      <div class="erasebox" id="${id}Erase"></div>
+      <textarea id="${id}"></textarea>
+      <div class="tbtns"><button class="mini" id="${id}EraseBtn">Erase (tap a word)</button><button class="mini" id="${id}Clear">Clear</button></div>`;
+  }
+  function wireTextBox(id) {
+    const ta = $(id), box = $(id + 'Erase'), btn = $(id + 'EraseBtn');
+    const draw = () => {
+      const words = ta.value.split(/\s+/).filter(Boolean);
+      box.innerHTML = words.length ? words.map((w, i) => `<span data-i="${i}">${esc(w)}</span>`).join('') : '<em style="color:var(--muted);font-size:14px">Nothing to erase</em>';
+      box.querySelectorAll('span').forEach(sp => sp.onclick = () => { const ws = ta.value.split(/\s+/).filter(Boolean); ws.splice(+sp.dataset.i, 1); ta.value = ws.join(' '); draw(); });
+    };
+    btn.onclick = () => { const on = box.style.display === 'flex'; box.style.display = on ? 'none' : 'flex'; btn.classList.toggle('on', !on); if (!on) draw(); };
+    $(id + 'Clear').onclick = () => { ta.value = ''; if (box.style.display === 'flex') draw(); };
+    ta.addEventListener('input', () => { if (box.style.display === 'flex') draw(); });
+  }
+
+  function renderAsk() {
+    const p = $('panel');
+    p.innerHTML = `<h3>Ask the Curator</h3><p class="hook">Ask anything about ${esc(state.shelf.name)}: history, words you've heard, famous pieces, or how to get started.</p>
+      <div class="chat" id="chat"></div>
+      ${textBox('askBox', 'Your question', 'Example: What is the difference between O gauge and HO?')}
+      <div class="listen"><button class="cbtn" id="askSend">Ask</button><button class="sbtn mic" id="askMic" data-ta="askBox">🎤 Talk</button><button class="sbtn" id="askListen">🔊 Listen to Last Answer</button></div>
+      <p class="ex">The mic stays on through pauses until you press Ask. The Curator can't tell you what your own item is worth.</p>`;
+    wireTextBox('askBox');
+    drawChat();
+    $('askSend').onclick = sendAsk;
+    $('askMic').onclick = () => toggleMic('askBox', 'askMic');
+    $('askListen').onclick = () => { const last = [...state.chat].reverse().find(m => m.role === 'cur'); if (last) speak(last.text); else toast('Ask a question first'); };
+  }
+  function drawChat() {
+    const c = $('chat'); if (!c) return;
+    c.innerHTML = state.chat.map((m, i) => m.role === 'user'
+      ? `<div class="msg you">${esc(m.text)}</div>`
+      : `<div class="msg cur">${m.html}${m.more && m.more.length ? `<div class="chips">${m.more.map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}</div>`).join('');
+    c.querySelectorAll('.chip').forEach(ch => ch.onclick = () => { $('askBox').value = ch.dataset.q; sendAsk(); });
+  }
+  async function sendAsk() {
+    stopMic();
+    const ta = $('askBox'); const q = ta.value.trim();
+    if (!q) { toast('Type or say a question first'); return; }
+    state.chat.push({ role: 'user', text: q }); ta.value = ''; drawChat();
+    const c = $('chat'); const w = document.createElement('div'); w.className = 'msg cur'; w.innerHTML = '<span class="hourglass" style="font-size:22px">⏳</span> The Curator is thinking...'; c.appendChild(w);
+    const ctx = Object.values(state.cache).length ? plain(JSON.stringify(state.cache[state.shelf.id + ':history'] || {})).slice(0, 1200) : '';
+    try {
+      const d = await api(shelfBody({ mode: 'ask', question: q, context: ctx, history: state.chat.slice(0, -1).map(m => ({ role: m.role === 'user' ? 'user' : 'cur', text: m.text })) }));
+      if (d.unknown) state.chat.push({ role: 'cur', text: d.message, html: `<p>${esc(d.message)}</p>` });
+      else if (d.clarify) state.chat.push({ role: 'cur', text: d.clarify, html: `<p><b>Quick question:</b> ${rich(d.clarify)}</p>` });
+      else { const paras = arr(d.answer); state.chat.push({ role: 'cur', text: paras.map(plain).join(' '), html: paras.map(x => `<p>${rich(x)}</p>`).join(''), more: arr(d.more).slice(0, 3) }); }
+    } catch (e) { state.chat.push({ role: 'cur', text: e.message, html: `<p class="err">${esc(e.message)}</p>` }); }
+    drawChat();
+  }
+
+  // ---------- Mic (stays on until Ask) ----------
+  const mic = { rec: null, on: false, base: '', ta: '', btn: '' };
+  function toggleMic(ta, btn) { mic.on ? stopMic() : startMic(ta, btn); }
+  function startMic(taId, btnId) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('Talking works in Chrome, Edge and Safari'); return; }
+    mic.ta = taId; mic.btn = btnId;
+    const ta = $(taId); mic.base = ta.value ? ta.value.trim() + ' ' : '';
+    mic.rec = new SR(); mic.rec.lang = 'en-US'; mic.rec.continuous = true; mic.rec.interimResults = true;
+    mic.rec.onresult = e => {
+      let fin = '', interim = '';
+      for (let i = 0; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t + ' '; else interim += t; }
+      ta.value = (mic.base + fin + interim).replace(/\s+/g, ' ').trimStart();
+    };
+    mic.rec.onend = () => { if (mic.on) { mic.base = ta.value ? ta.value.trim() + ' ' : ''; try { mic.rec.start(); } catch (e) {} } };
+    mic.rec.onerror = ev => { if (ev.error === 'not-allowed') { toast('Please allow the microphone'); stopMic(); } };
+    mic.on = true; try { mic.rec.start(); } catch (e) {}
+    const b = $(btnId); if (b) { b.classList.add('on'); b.textContent = '🎤 Listening... (press the button when done)'; }
+  }
+  function stopMic() {
+    mic.on = false;
+    if (mic.rec) { try { mic.rec.stop(); } catch (e) {} mic.rec = null; }
+    const b = mic.btn && $(mic.btn); if (b) { b.classList.remove('on'); b.textContent = '🎤 Talk'; }
+  }
+
+  // ---------- Attic Find ----------
+  const attic = { image: '' };
+  function openAttic() {
+    stopAudio(); stopMic();
+    state.shelf = null; state.tab = null; attic.image = '';
+    $('start').classList.add('hidden'); $('shelf').classList.add('hidden'); $('atticScreen').classList.remove('hidden');
+    $('atticPanel').innerHTML = `<p class="hook">Describe what you found, add a photo, or both. The more details the better: size, color, what it's made of, and any marks or writing on the bottom or back.</p>
+      ${textBox('atticBox', 'What did you find?', 'Example: A box of green glass dishes from my grandmother. They are see-through with a flower pattern.')}
+      <label style="font-weight:700;color:var(--navy)">Add a photo (optional)</label>
+      <p class="ex" style="margin:0 0 6px">A clear photo in good light works best. Photos are only used to answer you and are not kept.</p>
+      <input type="file" id="atticFile" accept="image/*">
+      <img id="atticPrev" class="photoprev hidden" alt="Your photo">
+      <div class="listen" style="margin-top:12px"><button class="cbtn" id="atticSend">Find Out</button><button class="sbtn mic" id="atticMic">🎤 Talk</button></div>
+      <p class="ex">The Curator can tell you what it probably is, but not what it's worth. For a value, ask a certified appraiser.</p>
+      <div id="atticOut"></div>`;
+    wireTextBox('atticBox');
+    $('atticMic').onclick = () => toggleMic('atticBox', 'atticMic');
+    $('atticFile').onchange = e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const im = new Image(); const url = URL.createObjectURL(f);
+      im.onload = () => {
+        const max = 1024, k = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        attic.image = c.toDataURL('image/jpeg', 0.85);
+        const pv = $('atticPrev'); pv.src = attic.image; pv.classList.remove('hidden');
+        URL.revokeObjectURL(url);
+      };
+      im.src = url;
+    };
+    $('atticSend').onclick = sendAttic;
+    window.scrollTo({ top: $('atticScreen').offsetTop - document.querySelector('.controls').offsetHeight - 6, behavior: 'smooth' });
+  }
+  async function sendAttic() {
+    stopMic();
+    const q = $('atticBox').value.trim();
+    if (!q && !attic.image) { toast('Describe your find or add a photo first'); return; }
+    const out = $('atticOut');
+    out.innerHTML = waiting('The Curator is taking a close look...');
+    try {
+      const d = await api({ mode: 'attic', shelf: 'Attic Find', question: q, image: attic.image, shelves: SHELVES.map(x => x.name).join(', ') });
+      if (d.unknown) { out.innerHTML = `<div class="err">${esc(d.message)}</div>`; return; }
+      if (d.clarify) { out.innerHTML = `<div class="dyk"><b>Quick question:</b> ${rich(d.clarify)}<br><span class="ex">Add the answer to your description above and press Find Out again.</span></div>`; return; }
+      const match = SHELVES.find(x => x.name.toLowerCase() === String(d.shelf || '').toLowerCase());
+      out.innerHTML = `<div class="card" style="margin-top:14px"><span class="tag b">${esc(d.sure || '')} confidence</span><span class="meta">${esc(d.era || '')}</span>
+        <h4 style="font-size:22px">${esc(d.what || 'Your find')}</h4>${arr(d.about).map(x => `<p>${rich(x)}</p>`).join('')}
+        <div class="term">How to confirm it</div><ul>${arr(d.check).map(x => `<li>${rich(x)}</li>`).join('')}</ul>
+        ${d.care ? `<div class="dyk"><b>Keep it safe:</b> ${rich(d.care)}</div>` : ''}
+        <div class="dyk" style="background:#fff"><b>Not an appraisal.</b> To learn what it's worth, ask a certified appraiser or grading service.</div>
+        <div class="listen" style="margin-top:10px">${match ? `<button class="cbtn" id="atticShelf">${match.icon} Explore the ${esc(match.name)} Shelf</button>` : ''}<button class="sbtn" id="atticListen">🔊 Listen</button><button class="sbtn" id="atticAI">Copy to Another AI</button></div></div>`;
+      if (match) $('atticShelf').onclick = () => openShelf(match);
+      $('atticListen').onclick = () => speak(plain(d.what) + '. ' + arr(d.about).map(plain).join(' '));
+      $('atticAI').onclick = () => copy(`I found this: ${q || '(see my photo)'}. Another AI thinks it is ${plain(d.what)} from about ${plain(d.era)}. Please give me a second opinion, show me real photos of similar pieces, and tell me how to confirm what it is.`, 'Copied. Paste it into another AI along with your photo.');
+    } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  }
+
+  // ---------- Quiz ----------
+  function renderQuizStart() {
+    $('panel').innerHTML = `<h3>Collector's Quiz</h3><p class="hook">Six questions about ${esc(state.shelf.name)}. Pick your level.</p>
+      <div class="listen"><button class="cbtn" data-lv="Easy">Easy</button><button class="cbtn" data-lv="Medium">Medium</button><button class="cbtn" data-lv="Hard">Hard</button></div>`;
+    document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => loadQuiz(b.dataset.lv));
+  }
+  async function loadQuiz(level) {
+    const p = $('panel'); p.innerHTML = waiting('The Curator is writing your quiz...');
+    try {
+      const d = await api(shelfBody({ mode: 'quiz', level }));
+      if (state.tab !== 'quiz') return;
+      if (d.unknown) { p.innerHTML = `<div class="err">${esc(d.message)}</div>`; return; }
+      const qs = arr(d.questions).slice(0, 6); let score = 0, done = 0;
+      p.innerHTML = `<h3>Collector's Quiz: ${esc(level)}</h3>` + qs.map((q, i) => `<div class="q" id="q${i}"><b>${i + 1}. ${rich(q.q)}</b><div class="opts">${arr(q.options).map((o, j) => `<button class="opt" data-q="${i}" data-o="${j}">${rich(o)}</button>`).join('')}</div><div class="why hidden"></div></div>`).join('') + `<div class="score hidden" id="score"></div><div class="listen"><button class="cbtn" id="again">New Quiz</button></div>`;
+      p.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+        const i = +b.dataset.q, j = +b.dataset.o, q = qs[i], box = $('q' + i);
+        if (box.dataset.done) return; box.dataset.done = 1; done++;
+        box.querySelectorAll('.opt').forEach(x => { const k = +x.dataset.o; if (k === q.answer) x.classList.add('right'); else if (k === j) x.classList.add('wrong'); });
+        if (j === q.answer) score++;
+        const why = box.querySelector('.why'); why.classList.remove('hidden'); why.innerHTML = (j === q.answer ? '✅ ' : '❌ ') + rich(q.why);
+        if (done === qs.length) { const s = $('score'); s.classList.remove('hidden'); s.textContent = `You scored ${score} out of ${qs.length}!`; }
+      });
+      $('again').onclick = renderQuizStart;
+    } catch (e) { p.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  }
+
+  // ---------- Report ----------
+  function renderReportStart() {
+    $('panel').innerHTML = `<h3>Collector's Report</h3><p class="hook">A complete guide to ${esc(state.shelf.name)} you can read, keep, or hand to another AI.</p>
+      <div class="listen"><button class="cbtn" id="rep1">Write My Report</button><button class="cbtn alt" id="rep2">Double-Length Report</button></div>`;
+    $('rep1').onclick = () => loadReport(false);
+    $('rep2').onclick = () => loadReport(true);
+  }
+  async function loadReport(double) {
+    const p = $('panel'); p.innerHTML = waiting(double ? 'Writing your double-length report. This one takes a little longer...' : 'Writing your report...');
+    try {
+      const d = await api(shelfBody({ mode: 'report', double }));
+      if (state.tab !== 'report') return;
+      if (d.unknown) { p.innerHTML = `<div class="err">${esc(d.message)}</div>`; return; }
+      const textOut = [d.title, d.summary].concat(arr(d.sections).map(s => '\n' + s.heading + '\n' + arr(s.paragraphs).map(plain).join('\n\n'))).concat(['\nGlossary', ...arr(d.glossary).map(g => plain(g.term) + ': ' + plain(g.meaning))]).join('\n');
+      p.innerHTML = `<div class="report"><h3>${esc(d.title)}</h3><p class="hook">${rich(d.summary)}</p>
+        <div class="listen"><button class="cbtn" id="bListen">🔊 Listen</button><button class="sbtn" id="rCopy">Copy Report</button><button class="sbtn" id="rAI">Copy for Another AI</button><button class="sbtn" id="rPrint">Print</button>${double ? '' : '<button class="sbtn" id="rDouble">Make It Double-Length</button>'}</div>
+        ${arr(d.sections).map(s => `<h4>${esc(s.heading)}</h4>${arr(s.paragraphs).map(x => `<p>${rich(x)}</p>`).join('')}`).join('')}
+        <h4>Glossary</h4><div class="gloss">${arr(d.glossary).map(g => `<div class="card"><span class="term">${esc(g.term)}</span>: ${rich(g.meaning)}</div>`).join('')}</div>
+        <div class="dyk"><b>Note:</b> ${rich(d.note || 'This report is not an appraisal, and prices change.')}</div>
+        <div class="dyk" style="background:#fff"><b>Want another look?</b> Copy this report into ChatGPT, Gemini or another AI for a second perspective and real photos of the famous pieces.<div class="listen" style="margin:8px 0 0"><button class="cbtn" id="rAI2">Copy for Another AI</button></div></div></div>`;
+      const aiText = `Here is a report about ${state.shelf.name} collecting from The Collector's Corner on Learn...Wow!. Please give me another perspective, add anything important that's missing, and show me real photos of the famous pieces it mentions.\n\n` + textOut;
+      $('bListen').onclick = () => speak(plain(d.summary) + ' ' + arr(d.sections).map(s => s.heading + '. ' + arr(s.paragraphs).map(plain).join(' ')).join(' '));
+      $('rCopy').onclick = () => copy(textOut, 'Report copied');
+      $('rAI').onclick = $('rAI2').onclick = () => copy(aiText, 'Copied. Paste it into another AI.');
+      $('rPrint').onclick = () => window.print();
+      if ($('rDouble')) $('rDouble').onclick = () => loadReport(true);
+    } catch (e) { p.innerHTML = `<div class="err">${esc(e.message)}</div><div class="listen"><button class="cbtn" id="retry">Try Again</button></div>`; $('retry').onclick = () => loadReport(double); }
+  }
+
+  // ---------- Voice (read aloud) ----------
+  function chunkText(t) {
+    const parts = String(t).replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*\s*/g) || [t];
+    const out = []; let cur = '';
+    parts.forEach(s => { if ((cur + s).length > 1600) { if (cur) out.push(cur.trim()); cur = s; } else cur += s; });
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+  async function speak(text) {
+    stopAudio();
+    const a = state.audio;
+    a.chunks = chunkText(text); a.queue = a.chunks.slice(); a.paused = false;
+    $('bPause').textContent = '❚❚ Pause';
+    toast('Getting the Curator\'s voice ready...');
+    playNext();
+  }
+  async function playNext() {
+    const a = state.audio;
+    if (!a.queue.length) { a.el = null; return; }
+    const text = a.queue.shift();
+    try {
+      const r = await fetch('/api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, voice: $('voice').value }) });
+      if (!r.ok) throw new Error('voice');
+      const blob = await r.blob();
+      if (!a.chunks.length) return; // stopped while loading
+      const el = new Audio(URL.createObjectURL(blob));
+      a.el = el; el.onended = playNext;
+      if (!a.paused) el.play().catch(() => {});
+    } catch (e) { toast('The voice is resting right now. Please try again.'); }
+  }
+  function stopAudio() {
+    const a = state.audio;
+    a.queue = []; a.chunks = [];
+    if (a.el) { a.el.pause(); a.el = null; }
+    a.paused = false; $('bPause').textContent = '❚❚ Pause';
+  }
+
+  // ---------- control bar ----------
+  $('bStart').onclick = goStart;
+  $('bClose').onclick = () => {
+    if (!state.shelf) return;
+    stopAudio(); stopMic();
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+    state.tab = null;
+    $('panel').innerHTML = `<p class="hook" style="margin:0">Closed. Pick any tab above to keep exploring ${esc(state.shelf.name)}.</p>`;
+  };
+  $('bRestart').onclick = () => {
+    const a = state.audio;
+    if (a.el || a.chunks.length) { const all = a.chunks.join(' '); speak(all); return; }
+    if (state.tab) { if (state.shelf && state.tab === 'ask') state.chat = []; openTab(state.tab); }
+  };
+  $('bPause').onclick = () => {
+    const a = state.audio; if (!a.el) { toast('Nothing is playing'); return; }
+    if (a.paused) { a.paused = false; a.el.play().catch(() => {}); $('bPause').textContent = '❚❚ Pause'; }
+    else { a.paused = true; a.el.pause(); $('bPause').textContent = '▶ Resume'; }
+  };
+  $('bStop').onclick = () => { stopAudio(); stopMic(); };
+
+  $('voice').onchange = () => { if (state.shelf && state.cache[state.shelf.id + ':shop']) renderShop(state.cache[state.shelf.id + ':shop']); };
+  buildIcons();
+  buildBanner();
+  buildStart();
+})();
+</script>
+</body>
+</html>
