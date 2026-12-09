@@ -20,7 +20,8 @@ const keyWords = q => String(q).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(
 
 // Asks the AI which candidate (if any) truly shows the item. Returns an index or -1.
 async function aiPick(item, shelf, cands) {
-  if (!process.env.ANTHROPIC_API_KEY || !cands.length) return -1;
+  if (!cands.length) return -1;
+  if (!process.env.ANTHROPIC_API_KEY) return null;
   const list = cands.map((c, i) => `${i}. Title: ${c.title}${c.desc ? ' | Description: ' + c.desc.slice(0, 160) : ''}`).join('\n');
   const prompt = `A collecting website wants a real photo of: "${item}"${shelf ? ' (shelf: ' + shelf + ')' : ''}.
 Here are photo files from Wikimedia Commons:
@@ -34,12 +35,12 @@ Reply with only the number of the best file, or -1 if none clearly fits. When in
       headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: FAST_MODEL, max_tokens: 10, messages: [{ role: 'user', content: prompt }] })
     });
-    if (!r.ok) return -1;
+    if (!r.ok) return null;
     const d = await r.json();
     const t = (d.content || []).map(c => c.text || '').join('').trim();
     const n = parseInt((t.match(/-?\d+/) || ['-1'])[0], 10);
     return n >= 0 && n < cands.length ? n : -1;
-  } catch (e) { return -1; }
+  } catch (e) { return null; }
 }
 
 module.exports = async (req, res) => {
@@ -47,23 +48,27 @@ module.exports = async (req, res) => {
   const q = String((req.query && req.query.q) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   const item = String((req.query && req.query.item) || q).replace(/\s+/g, ' ').trim().slice(0, 100);
   const shelf = String((req.query && req.query.shelf) || '').slice(0, 60);
+  const trusted = String((req.query && req.query.trusted) || '') === '1'; // fixed catalog tiles: looser match, no AI check
+  const debug = String((req.query && req.query.debug) || '') === '1';
   if (!q) return res.status(400).json({ error: 'No search' });
   if (BLOCK.test(q + ' ' + item) || (THOMAS.test(q + ' ' + item) && TRAINISH.test(q + ' ' + item))) return res.status(200).json({ found: false, blocked: true });
 
-  const key = 'cc:photo:v2:' + (q + '|' + item).toLowerCase();
-  const saved = await kvGet(key);
+  const key = 'cc:photo:v3:' + (trusted ? 't:' : '') + (q + '|' + item).toLowerCase();
+  const saved = debug ? null : await kvGet(key);
   if (saved) return res.status(200).json(saved);
 
   const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=15'
     + '&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap')
     + '&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=640';
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'LearnWowCollectorsCorner/1.1 (https://nusparklearnwow.com; pmosenson@nusparkmarketing.com)' } });
-    if (!r.ok) return res.status(200).json({ found: false });
+    const get = () => fetch(url, { headers: { 'User-Agent': 'LearnWowCollectorsCorner/1.2 (https://nusparklearnwow.com; pmosenson@nusparkmarketing.com)', 'Api-User-Agent': 'LearnWowCollectorsCorner/1.2 (pmosenson@nusparkmarketing.com)' } });
+    let r = await get();
+    if (r.status === 429 || r.status >= 500) { await new Promise(ok => setTimeout(ok, 1200)); r = await get(); }
+    if (!r.ok) return res.status(200).json({ found: false, why: debug ? 'wikimedia ' + r.status : undefined });
     const d = await r.json();
     const pages = Object.values((d.query && d.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
     const words = keyWords(q);
-    const need = words.length <= 2 ? words.length : words.length - 1; // all main words, allowing one miss on long names
+    const need = trusted ? Math.min(2, words.length) : (words.length <= 2 ? words.length : words.length - 1); // all main words, allowing one miss on long names
     const cands = [];
     for (const p of pages) {
       const info = p.imageinfo && p.imageinfo[0];
@@ -75,7 +80,8 @@ module.exports = async (req, res) => {
       const desc = strip(meta.ImageDescription && meta.ImageDescription.value);
       if (BLOCK.test(title + ' ' + desc)) continue;
       const tl = title.toLowerCase();
-      const hits = words.filter(w => tl.includes(w)).length; // title only, so loose descriptions don't count
+      const hay = trusted ? (tl + ' ' + desc.toLowerCase()) : tl;
+      const hits = words.filter(w => hay.includes(w)).length; // title only for AI-written items, so loose descriptions don't count
       if (words.length && hits < need) continue;
       cands.push({
         src: info.thumburl || info.url, title: title.slice(0, 120), desc,
@@ -83,7 +89,10 @@ module.exports = async (req, res) => {
       });
       if (cands.length >= 6) break;
     }
-    const pick = await aiPick(item, shelf, cands);
+    let pick = trusted ? (cands.length ? 0 : -1) : await aiPick(item, shelf, cands);
+    // If the AI check itself failed (not a real "no"), fall back to the best title match
+    if (pick === null) pick = cands.length ? 0 : -1;
+    if (debug) return res.status(200).json({ found: pick >= 0, debug: true, pages: pages.length, candidates: cands.map(c => c.title + ' [' + c.license + ']'), pick });
     if (pick >= 0) {
       const c = cands[pick];
       const out = { found: true, src: c.src, title: c.title, license: c.license, artist: c.artist, page: c.page };
@@ -91,7 +100,7 @@ module.exports = async (req, res) => {
       return res.status(200).json(out);
     }
     const none = { found: false };
-    await kvSet(key, none, 60 * 60 * 24 * 7);
+    await kvSet(key, none, 60 * 60 * 24 * 2);
     return res.status(200).json(none);
   } catch (e) {
     return res.status(200).json({ found: false });
