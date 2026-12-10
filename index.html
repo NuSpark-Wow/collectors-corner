@@ -669,7 +669,7 @@
   // See the Real One: real photos from around the web, shown right here so visitors stay on the site.
   // Each photo names its source and links back to it. If no photos come back, Google Images opens in a new tab.
   function openGallery(item, query) {
-    const google = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(query || item);
+    const google = 'https://www.google.com/search?udm=2&safe=active&q=' + encodeURIComponent(query || item);
     const bg = document.createElement('div'); bg.className = 'galbg';
     bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photos of ${esc(item)}"><div class="galhd"><div><h3>${esc(item)}</h3><p>Real photos from around the web. Tap one to see it bigger.</p></div><button class="galx" aria-label="Close">✕</button></div><div class="galbody"><div class="galwait">Finding real photos…</div></div></div>`;
     document.body.appendChild(bg);
@@ -679,7 +679,14 @@
     bg.addEventListener('click', e => { if (e.target === bg) close(); });
     bg.querySelector('.galx').onclick = close;
     const body = bg.querySelector('.galbody');
-    const more = `<div class="galmore">Want more? <a target="_blank" rel="noopener" href="${google}">See more on Google ↗</a></div>`;
+    const more = `<div class="galmore">Want more? <a href="${google}" data-gpop="1">See more on Google ↗</a></div>`;
+    // Google Images opens in a small window on computers (a new tab on phones), so this page stays open
+    body.addEventListener('click', e => {
+      const a = e.target.closest('[data-gpop]'); if (!a) return;
+      e.preventDefault();
+      const w = 900, h = 650, left = Math.max(0, screen.availWidth - w - 40);
+      window.open(a.href, '_blank', 'popup=yes,noopener,noreferrer,resizable=yes,scrollbars=yes,width=' + w + ',height=' + h + ',left=' + left + ',top=80');
+    });
     const grid = imgs => {
       body.innerHTML = `<div class="galgrid">${imgs.map((g, i) => `<button class="galcell" data-i="${i}"><img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy"><span>${esc(g.source)}</span></button>`).join('')}</div>` + more;
       body.querySelectorAll('.galcell').forEach(b => b.onclick = () => big(imgs, +b.dataset.i));
@@ -703,9 +710,10 @@
       .catch(() => { body.innerHTML = `<div class="galwait">Photos couldn't load right now.</div>` + more; });
   }
 
-  function noPhoto(slot, item) {
+  function noPhoto(slot, item, blocked) {
     const q = encodeURIComponent(item + ' ' + (state.shelf ? state.shelf.name : ''));
-    slot.innerHTML = `<div class="nophoto"><p>📷 <b>Photo not shown here.</b> Some famous collectibles are owned by brands or private collectors, so we tell the story instead of showing the picture.</p><div class="btns"><button class="sbtn fill" data-real="1">See the Real One</button></div></div>`;
+    const why = blocked ? 'This one is owned by a company, so we tell the story instead of showing a picture here.' : 'There\'s no free-to-use photo of this one, but you can see real photos from around the web.';
+    slot.innerHTML = `<div class="nophoto"><p>📷 <b>Photo not shown here.</b> ${why}</p><div class="btns"><button class="sbtn fill" data-real="1">See the Real One</button></div></div>`;
     slot.querySelector('[data-real]').onclick = () => openGallery(item, decodeURIComponent(q));
     if (slot.dataset.generic === '1') {
       const b = document.createElement('button'); b.className = 'sbtn'; b.textContent = '🎨 See an AI Illustration';
@@ -725,7 +733,7 @@
       const q = slot.dataset.q, item = slot.dataset.item;
       slot.innerHTML = '<div class="nophoto"><p>Looking for a real photo...</p></div>';
       photoFetch('/api/photos?q=' + encodeURIComponent(q) + '&item=' + encodeURIComponent(item) + '&shelf=' + encodeURIComponent(state.shelf ? state.shelf.name : '')).then(p => {
-        if (!p || !p.found) return noPhoto(slot, item);
+        if (!p || !p.found) return noPhoto(slot, item, !!(p && p.blocked));
         slot.innerHTML = `<img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy"><div class="credit">Real photo: ${esc(p.title)}. ${esc(p.artist)}, <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.license)}</a>, via Wikimedia Commons. It may show a similar example.</div>`;
       }).catch(() => noPhoto(slot, item));
     });
