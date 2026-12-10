@@ -204,6 +204,25 @@
   .love b{color:var(--brass2)}
   .remember{background:#fff4e8;border:1.5px dashed #d9822b;border-radius:12px;padding:10px 14px;margin-top:14px}
   .photoprev{max-width:220px;border-radius:10px;border:1px solid var(--line);margin:6px 0;display:block}
+  /* See the Real One: photo gallery inside the tool */
+  .galbg{position:fixed;inset:0;z-index:9000;background:rgba(10,18,34,.82);display:flex;align-items:center;justify-content:center;padding:14px}
+  .galbox{background:var(--ivory,#fffdf7);width:min(880px,100%);max-height:92vh;overflow:auto;border-radius:16px;border:3px solid var(--brass);padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  .galhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .galhd h3{margin:0;font-family:Georgia,serif;color:var(--navy);font-size:22px}
+  .galhd p{margin:2px 0 0;font-size:14px;color:#5a6480}
+  .galx{flex:none;background:var(--navy);color:#fff;border:0;border-radius:10px;width:44px;height:44px;font-size:20px;cursor:pointer}
+  .galgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  @media (max-width:640px){.galgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .galcell{background:#fff;border:1.5px solid #e3dcc8;border-radius:12px;overflow:hidden;cursor:pointer;padding:0;text-align:left;font:inherit}
+  .galcell img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#eef0f4}
+  .galcell span{display:block;padding:5px 8px;font-size:12px;color:#5a6480;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .galbig{text-align:center}
+  .galbig img{max-width:100%;max-height:62vh;border-radius:12px;border:2px solid var(--brass);background:#fff}
+  .galbig .cap{margin:8px 0;font-size:15px}
+  .galbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+  .galmore{text-align:center;margin-top:12px;font-size:14px}
+  .galmore a{color:var(--navy);font-weight:700}
+  .galwait{text-align:center;padding:30px 10px;color:#5a6480}
 </style>
 </head>
 <body>
@@ -647,11 +666,47 @@
   }
 
   // ---------- photos (real, freely licensed only) ----------
-  function aiPrompt(item) { return `Show me real photos of the original ${item} and tell me how to tell an original from a reproduction.`; }
+  // See the Real One: real photos from around the web, shown right here so visitors stay on the site.
+  // Each photo names its source and links back to it. If no photos come back, Google Images opens in a new tab.
+  function openGallery(item, query) {
+    const google = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(query || item);
+    const bg = document.createElement('div'); bg.className = 'galbg';
+    bg.innerHTML = `<div class="galbox" role="dialog" aria-label="Photos of ${esc(item)}"><div class="galhd"><div><h3>${esc(item)}</h3><p>Real photos from around the web. Tap one to see it bigger.</p></div><button class="galx" aria-label="Close">✕</button></div><div class="galbody"><div class="galwait">Finding real photos…</div></div></div>`;
+    document.body.appendChild(bg);
+    const close = () => { bg.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    bg.addEventListener('click', e => { if (e.target === bg) close(); });
+    bg.querySelector('.galx').onclick = close;
+    const body = bg.querySelector('.galbody');
+    const more = `<div class="galmore">Want more? <a target="_blank" rel="noopener" href="${google}">See more on Google ↗</a></div>`;
+    const grid = imgs => {
+      body.innerHTML = `<div class="galgrid">${imgs.map((g, i) => `<button class="galcell" data-i="${i}"><img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy"><span>${esc(g.source)}</span></button>`).join('')}</div>` + more;
+      body.querySelectorAll('.galcell').forEach(b => b.onclick = () => big(imgs, +b.dataset.i));
+      body.querySelectorAll('.galcell img').forEach(im => im.onerror = () => im.closest('.galcell').remove());
+    };
+    const big = (imgs, i) => {
+      const g = imgs[i];
+      body.innerHTML = `<div class="galbig"><img src="${esc(g.full)}" alt="${esc(g.title)}"><p class="cap">${esc(g.title)}<br><small>Photo: ${esc(g.source)}</small></p>
+        <div class="galbtns"><button class="sbtn" data-a="prev">‹ Back</button><button class="sbtn" data-a="next">Next ›</button><button class="sbtn" data-a="grid">All photos</button><a class="sbtn" target="_blank" rel="noopener" href="${esc(g.link)}">Visit ${esc(g.source)} ↗</a></div></div>` + more;
+      const im = body.querySelector('.galbig img'); im.onerror = () => { im.onerror = null; im.src = g.thumb; };
+      body.querySelector('[data-a=prev]').onclick = () => big(imgs, (i - 1 + imgs.length) % imgs.length);
+      body.querySelector('[data-a=next]').onclick = () => big(imgs, (i + 1) % imgs.length);
+      body.querySelector('[data-a=grid]').onclick = () => grid(imgs);
+    };
+    fetch('/api/gallery?item=' + encodeURIComponent(item) + '&shelf=' + encodeURIComponent(state.shelf ? state.shelf.name : ''))
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d && d.found && d.images && d.images.length) return grid(d.images);
+        body.innerHTML = `<div class="galwait">${d && d.blocked ? 'This one belongs to a company, so we don\'t show pictures of it here.' : 'We couldn\'t find good photos of this one inside the tool.'}</div>` + more;
+      })
+      .catch(() => { body.innerHTML = `<div class="galwait">Photos couldn't load right now.</div>` + more; });
+  }
+
   function noPhoto(slot, item) {
     const q = encodeURIComponent(item + ' ' + (state.shelf ? state.shelf.name : ''));
-    slot.innerHTML = `<div class="nophoto"><p>📷 <b>Photo not shown here.</b> Some famous collectibles are owned by brands or private collectors, so we tell the story instead of showing the picture.</p><div class="btns"><a class="sbtn fill" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${q}">See the Real One</a><button class="sbtn" data-copyai="${esc(item)}">Copy to Another AI</button></div></div>`;
-    slot.querySelector('[data-copyai]').onclick = () => copy(aiPrompt(item), 'Prompt copied. Paste it into ChatGPT, Gemini or another AI.');
+    slot.innerHTML = `<div class="nophoto"><p>📷 <b>Photo not shown here.</b> Some famous collectibles are owned by brands or private collectors, so we tell the story instead of showing the picture.</p><div class="btns"><button class="sbtn fill" data-real="1">See the Real One</button></div></div>`;
+    slot.querySelector('[data-real]').onclick = () => openGallery(item, decodeURIComponent(q));
     if (slot.dataset.generic === '1') {
       const b = document.createElement('button'); b.className = 'sbtn'; b.textContent = '🎨 See an AI Illustration';
       b.onclick = async () => {
@@ -808,7 +863,7 @@
         <div class="listen" style="margin-top:10px">${match ? `<button class="cbtn" id="atticShelf">${match.icon} Explore the ${esc(match.name)} Shelf</button>` : ''}<button class="sbtn" id="atticListen">🔊 Listen</button><button class="sbtn" id="atticAI">Copy to Another AI</button></div></div>`;
       if (match) $('atticShelf').onclick = () => openShelf(match);
       $('atticListen').onclick = () => speak(plain(d.what) + '. ' + arr(d.about).map(plain).join(' '));
-      $('atticAI').onclick = () => copy(`I found this: ${q || '(see my photo)'}. Another AI thinks it is ${plain(d.what)} from about ${plain(d.era)}. Please give me a second opinion, show me real photos of similar pieces, and tell me how to confirm what it is.`, 'Copied. Paste it into another AI along with your photo.');
+      $('atticAI').onclick = () => copy(`I found this: ${q || '(see my photo)'}. Another AI thinks it is ${plain(d.what)} from about ${plain(d.era)}. Please give me a second opinion and tell me how to confirm what it is.`, 'Copied. Paste it into another AI along with your photo.');
     } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   }
 
@@ -857,8 +912,8 @@
         ${arr(d.sections).map(s => `<h4>${esc(s.heading)}</h4>${arr(s.paragraphs).map(x => `<p>${rich(x)}</p>`).join('')}`).join('')}
         <h4>Glossary</h4><div class="gloss">${arr(d.glossary).map(g => `<div class="card"><span class="term">${esc(g.term)}</span>: ${rich(g.meaning)}</div>`).join('')}</div>
         <div class="dyk"><b>Note:</b> ${rich(d.note || 'This report is not an appraisal, and prices change.')}</div>
-        <div class="dyk" style="background:#fff"><b>Want another look?</b> Copy this report into ChatGPT, Gemini or another AI for a second perspective and real photos of the famous pieces.<div class="listen" style="margin:8px 0 0"><button class="cbtn" id="rAI2">Copy for Another AI</button></div></div></div>`;
-      const aiText = `Here is a report about ${state.shelf.name} collecting from The Collector's Corner on Learn...Wow!. Please give me another perspective, add anything important that's missing, and show me real photos of the famous pieces it mentions.\n\n` + textOut;
+        <div class="dyk" style="background:#fff"><b>Want another look?</b> Copy this report into ChatGPT, Gemini or another AI for a second perspective.<div class="listen" style="margin:8px 0 0"><button class="cbtn" id="rAI2">Copy for Another AI</button></div></div></div>`;
+      const aiText = `Here is a report about ${state.shelf.name} collecting from The Collector's Corner on Learn...Wow!. Please give me another perspective and add anything important that's missing.\n\n` + textOut;
       $('bListen').onclick = () => speak(plain(d.summary) + ' ' + arr(d.sections).map(s => s.heading + '. ' + arr(s.paragraphs).map(plain).join(' ')).join(' '));
       $('rCopy').onclick = () => copy(textOut, 'Report copied');
       $('rAI').onclick = $('rAI2').onclick = () => copy(aiText, 'Copied. Paste it into another AI.');
