@@ -79,7 +79,7 @@ async function callClaude(model, system, messages, maxTokens, waitMs) {
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages })
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages, ...(/haiku/i.test(model) ? { thinking: { type: 'disabled' } } : {}) })
     });
   } catch (e) { clearTimeout(timer); throw new Error(e.name === 'AbortError' ? 'AI took too long' : String(e.message || e)); }
   clearTimeout(timer);

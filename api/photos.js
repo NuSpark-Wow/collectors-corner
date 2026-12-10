@@ -27,17 +27,18 @@ async function aiPick(item, shelf, cands) {
 Here are photo files from Wikimedia Commons:
 ${list}
 
-Pick the ONE file that clearly shows this exact item, or the same kind of object from the same maker or model. Reject anything that is a different object (for example an airplane or a cart wheel for a toy train), a different maker, a person or portrait, a building, or only loosely related.
+Pick the ONE file that clearly shows this exact item, or the same kind of object from the same maker or model (a museum or collection photo of that kind of piece counts). Reject anything that is a different object (for example an airplane or a cart wheel for a toy train), a different maker, a person or portrait, a building, or only loosely related.
 Reply with only the number of the best file, or -1 if none clearly fits. When in doubt, reply -1.`;
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: FAST_MODEL, max_tokens: 10, messages: [{ role: 'user', content: prompt }] })
+      body: JSON.stringify({ model: FAST_MODEL, max_tokens: 20, ...(/haiku/i.test(FAST_MODEL) ? { thinking: { type: 'disabled' } } : {}), messages: [{ role: 'user', content: prompt }] })
     });
     if (!r.ok) return null;
     const d = await r.json();
-    const t = (d.content || []).map(c => c.text || '').join('').trim();
+    const t = (d.content || []).filter(c => c.type === 'text').map(c => c.text || '').join('').trim();
+    if (!t) return null; // no answer came back: treat as a failed check, not a "no"
     const n = parseInt((t.match(/-?\d+/) || ['-1'])[0], 10);
     return n >= 0 && n < cands.length ? n : -1;
   } catch (e) { return null; }
@@ -53,7 +54,7 @@ module.exports = async (req, res) => {
   if (!q) return res.status(400).json({ error: 'No search' });
   if (BLOCK.test(q + ' ' + item) || (THOMAS.test(q + ' ' + item) && TRAINISH.test(q + ' ' + item))) return res.status(200).json({ found: false, blocked: true });
 
-  const key = 'cc:photo:v3:' + (trusted ? 't:' : '') + (q + '|' + item).toLowerCase();
+  const key = 'cc:photo:v4:' + (trusted ? 't:' : '') + (q + '|' + item).toLowerCase();
   const saved = debug ? null : await kvGet(key);
   if (saved) return res.status(200).json(saved);
 
