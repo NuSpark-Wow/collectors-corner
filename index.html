@@ -712,9 +712,10 @@
 
   function noPhoto(slot, item, blocked) {
     const q = encodeURIComponent(item + ' ' + (state.shelf ? state.shelf.name : ''));
-    const why = blocked ? 'This one is owned by a company, so we tell the story instead of showing a picture here.' : 'There\'s no free-to-use photo of this one, but you can see real photos from around the web.';
-    slot.innerHTML = `<div class="nophoto"><p>📷 <b>Photo not shown here.</b> ${why}</p><div class="btns"><button class="sbtn fill" data-real="1">See the Real One</button></div></div>`;
-    slot.querySelector('[data-real]').onclick = () => openGallery(item, decodeURIComponent(q));
+    const why = blocked ? 'This one is owned by a company, so we tell the story instead of showing a picture here.' : 'There\'s no free-to-use photo of this one here. Tap More photos below to see real photos of it.';
+    slot.innerHTML = `<div class="nophoto"><p>📷 <b>Photo not shown here.</b> ${why}</p><div class="btns"><button class="sbtn fill" data-real="1" type="button">📷 More photos below</button></div></div>`;
+    // More photos below: jumps to the See the Real Thing photo section under the tool
+    slot.querySelector('[data-real]').onclick = lwMorePhotos;
     if (slot.dataset.generic === '1') {
       const b = document.createElement('button'); b.className = 'sbtn'; b.textContent = '🎨 See an AI Illustration';
       b.onclick = async () => {
@@ -1002,6 +1003,9 @@
   buildBanner();
   buildStart();
 })();
+
+// "More photos below": asks the website page to scroll down to the See the Real Thing section (CSS ID "photos")
+function lwMorePhotos(){ try { parent.postMessage({ lwScrollPhotos: true }, "*"); } catch (e) {} }
 </script>
 </body>
 </html>
