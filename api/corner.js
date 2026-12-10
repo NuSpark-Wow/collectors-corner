@@ -30,7 +30,8 @@ Rules you always follow:
 - Neutral and fair. Friendly, never salesy. No investment advice.
 - National, not local: examples should be known across the country (or world).
 - US spelling. Never describe Learn...Wow! itself as "free".
-- Plain text only inside JSON values, except <b></b>. No markdown, no asterisks, no emoji.`;
+- Plain text only inside JSON values, except <b></b>. No markdown, no asterisks, no emoji.
+- Inside JSON text values, never use double quotes. Use single quotes for names, slogans and nicknames (for example the 'Brownie' camera).`;
 
 const UNKNOWN_RULE = `If the shelf is not a real collecting hobby you can describe accurately, or is inappropriate, reply only {"unknown":true,"message":"one friendly sentence saying the Corner can't find a reliable history for that hobby and suggesting a well-known collectible to try"}.`;
 
@@ -69,12 +70,19 @@ Exactly 6 steps, exactly 4 budget levels in that order, exactly 4 care tips, exa
   }
 };
 
-async function callClaude(model, system, messages, maxTokens) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model, max_tokens: maxTokens, system, messages })
-  });
+async function callClaude(model, system, messages, maxTokens, waitMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), waitMs || 80000);
+  let r;
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages })
+    });
+  } catch (e) { clearTimeout(timer); throw new Error(e.name === 'AbortError' ? 'AI took too long' : String(e.message || e)); }
+  clearTimeout(timer);
   if (!r.ok) { const t = await r.text(); throw new Error('AI error ' + r.status + ': ' + t.slice(0, 300)); }
   const data = await r.json();
   if (data.stop_reason === 'max_tokens') throw new Error('TOO_LONG: reply was cut off');
@@ -83,10 +91,35 @@ async function callClaude(model, system, messages, maxTokens) {
   return text;
 }
 
+// Fixes the most common slip: a double quote inside a text value (like the "Brownie" camera)
+function repairJSON(t) {
+  let out = '', inStr = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inStr) {
+      if (c === '\\') { out += c + (t[i + 1] || ''); i++; continue; }
+      if (c === '\n' || c === '\r' || c === '\t') { out += ' '; continue; }
+      if (c === '"') {
+        let j = i + 1; while (j < t.length && /\s/.test(t[j])) j++;
+        const nx = t[j];
+        if (nx === undefined || nx === ',' || nx === '}' || nx === ']' || nx === ':') { inStr = false; out += c; }
+        else out += "'";
+        continue;
+      }
+      out += c;
+    } else {
+      if (c === '"') inStr = true;
+      out += c;
+    }
+  }
+  return out.replace(/,\s*([}\]])/g, '$1');
+}
+
 function parseJSON(text) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
   if (a < 0 || b < 0) throw new Error('No JSON in reply');
-  return JSON.parse(text.slice(a, b + 1));
+  const raw = text.slice(a, b + 1);
+  try { return JSON.parse(raw); } catch (e) { return JSON.parse(repairJSON(raw)); }
 }
 
 // Tries the chosen model, then a stricter retry, then the other model
@@ -95,9 +128,13 @@ async function callJSON(model, system, user, maxTokens) {
   const other = model === MODEL ? FAST_MODEL : MODEL;
   const plan = [[model, false, maxTokens], [model, true, Math.round(maxTokens * 1.4)], [other, true, Math.round(maxTokens * 1.4)]];
   let last = '';
+  const start = Date.now();
+  const BUDGET = 82000; // stays under Vercel's 90-second limit so visitors get a clean "try again"
   for (const [m, isStrict, tok] of plan) {
+    const left = BUDGET - (Date.now() - start);
+    if (left < 15000) break; // not enough time for another try
     try {
-      const text = await callClaude(m, system + (isStrict ? strict : ''), [{ role: 'user', content: user + (isStrict ? strict : '') }], tok);
+      const text = await callClaude(m, system + (isStrict ? strict : ''), [{ role: 'user', content: user + (isStrict ? strict : '') }], tok, left);
       try { return parseJSON(text); } catch (e) { last = 'Reply was not JSON'; }
     } catch (e) { last = String(e.message || e); }
   }
